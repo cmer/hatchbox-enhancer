@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Text that was nearly invisible in dark mode: the groups banner title, the "Suggest groups" and "Set up groups" buttons, and the settings icon.
+
 ## [1.0.0] - 2026-11-19
 
 ### Added
