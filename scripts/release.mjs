@@ -4,11 +4,13 @@
 //   3. moves CHANGELOG.md's "Unreleased" notes under the new version
 //   4. builds dist/hatchbox-enhancer-<v>.zip and hatchbox-enhancer.user.js
 //   5. commits, tags v<version>, pushes, and creates a GitHub release with both files
+//   6. uploads the zip to the Chrome Web Store and submits it for review (see cws-publish.mjs)
 //
-// Usage: node scripts/release.mjs <patch|minor|major|x.y.z> [--dry-run]
+// Usage: node scripts/release.mjs <patch|minor|major|x.y.z> [--dry-run] [--skip-store]
 //        node scripts/release.mjs --current    (tag and release the version already in package.json)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { publishToStore, missingCredentials } from './cws-publish.mjs';
 
 const root = new URL('../', import.meta.url);
 const path = (p) => new URL(p, root);
@@ -20,6 +22,7 @@ const fail = (msg) => { console.error(`\n✗ ${msg}`); process.exit(1); };
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const current = args.includes('--current');
+const skipStore = args.includes('--skip-store');
 const bump = args.find((a) => !a.startsWith('--'));
 if (!current && !bump) fail('Usage: node scripts/release.mjs <patch|minor|major|x.y.z> [--dry-run]  (or --current)');
 
@@ -30,6 +33,10 @@ if (branch !== 'main') fail(`Releases are cut from main (you are on ${branch}).`
 run('git', ['fetch', '--quiet', '--tags', 'origin']);
 const behind = run('git', ['rev-list', '--count', 'HEAD..origin/main']);
 if (behind !== '0') fail(`main is ${behind} commit(s) behind origin/main. Pull first.`);
+const missingCws = missingCredentials();
+if (!skipStore && missingCws.length) {
+  fail(`Chrome Web Store credentials missing: ${missingCws.join(', ')}.\n  Set them (see README.md, "Chrome Web Store API") or pass --skip-store to upload by hand.`);
+}
 
 // --- Version ---------------------------------------------------------------
 const pkg = JSON.parse(read('package.json'));
@@ -67,7 +74,7 @@ if (current) {
   changelog = changelog.replace(m[0], `## [Unreleased]\n\n## [${version}] - ${date}\n\n${notes}\n\n`);
 }
 
-console.log(`\nRelease ${tag}${dryRun ? ' (dry run)' : ''}\n\n${notes}\n`);
+console.log(`\nRelease ${tag}${dryRun ? ' (dry run)' : ''}${skipStore ? ' (skipping Chrome Web Store)' : ''}\n\n${notes}\n`);
 if (dryRun) process.exit(0);
 
 // --- Write, build, commit, tag, push, publish ------------------------------
@@ -113,10 +120,24 @@ try {
   console.warn(`  Retry with: gh release create ${tag} ${zip} hatchbox-enhancer.user.js --title ${tag} --notes-file dist/release-notes.md`);
 }
 
+const zipPath = new URL(zip, root).pathname;
+const manualStore = 'upload the zip at https://chrome.google.com/webstore/devconsole → Hatchbox Enhancer → Package → Upload new package, then Submit for review.';
+let storeLine;
+if (skipStore) {
+  storeLine = `skipped. Next: ${manualStore}`;
+} else {
+  try {
+    storeLine = `submitted for review (state: ${await publishToStore(zipPath)})`;
+  } catch (e) {
+    console.warn(`\n! Tag and GitHub release are done, but the Chrome Web Store step failed: ${e.message}`);
+    console.warn(`  Retry with: node scripts/cws-publish.mjs ${zip}`);
+    storeLine = `NOT submitted. Retry with node scripts/cws-publish.mjs ${zip}, or ${manualStore}`;
+  }
+}
+
 console.log(`
 ✓ Released ${tag}
-  Chrome Web Store zip: ${new URL(zip, root).pathname}
+  Chrome Web Store zip: ${zipPath}
   GitHub release:       ${releaseUrl || '(not created)'}
-  Userscript users get the update automatically from main.
-
-Next: upload the zip at https://chrome.google.com/webstore/devconsole → Hatchbox Enhancer → Package → Upload new package, then Submit for review.`);
+  Chrome Web Store:     ${storeLine}
+  Userscript users get the update from the latest GitHub release.`);
