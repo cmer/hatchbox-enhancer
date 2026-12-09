@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hatchbox Enhancer
 // @namespace    hatchbox-enhancer
-// @version      1.0.0
+// @version      1.0.1
 // @description  Group your Hatchbox apps, nest staging under production, and sort them your way.
 // @match        https://hatchbox.io/*
 // @grant        GM_getValue
