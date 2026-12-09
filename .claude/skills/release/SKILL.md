@@ -13,7 +13,7 @@ Invoking this skill is the user's go-ahead to commit, tag, push, create the GitH
 
 1. **Preflight.** Run `git status --porcelain` and `git log origin/main..HEAD --oneline`. If there are uncommitted changes, ask whether to commit them as part of the release or stop. The script refuses a dirty tree, and it only runs on `main`: if `main` is checked out in another worktree, run the release there (`git worktree list`) after checking that tree is clean and pulling.
 
-   The store step needs `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN` and `CWS_PUBLISHER_ID` in the environment (setup in README.md, "Chrome Web Store API"). The script refuses to start without them. If they're missing from your shell, check the user's login shell before asking. If they're not set up at all, ask whether to release with `--skip-store` and upload by hand.
+   The store step needs `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN` and `CWS_PUBLISHER_ID` in the environment or in the repo's `.env` (setup in README.md, "Chrome Web Store API"). The script refuses to start without them. If `.env` is missing, the values are in 1Password, item "Hatchbox Enhancer – Chrome Web Store API". If they're not set up at all, ask whether to release with `--skip-store` and upload by hand.
 
 2. **Collect changes.** `git describe --tags --abbrev=0` gives the last tag (if none, use all history). Read `git log <last-tag>..HEAD --format='%h %s%n%b'`, and the diff (`git diff <last-tag>..HEAD -- src extension`) when commit messages are vague. If there are no user-facing changes since the last tag, say so and stop.
 

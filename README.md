@@ -122,7 +122,7 @@ To upload by hand instead, pass `--skip-store` and use the [Developer Dashboard]
 
 ### Chrome Web Store API
 
-The store step uses the [Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api) (v2) and reads these environment variables. The release script stops before changing anything if one is missing, unless you pass `--skip-store`.
+The store step uses the [Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api) (v2) and reads these variables from the environment or from a gitignored `.env` file at the repo root (`.worktreeinclude` copies it into new worktrees). The release script stops before changing anything if one is missing, unless you pass `--skip-store`.
 
 | Variable | Where it comes from |
 |---|---|
