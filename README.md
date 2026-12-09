@@ -114,9 +114,31 @@ Changes go in [`CHANGELOG.md`](CHANGELOG.md) under **Unreleased**. Then:
 npm run release -- patch      # or minor, major, or an exact x.y.z; add --dry-run to preview
 ```
 
-This bumps the version in `package.json` and the manifest, moves the Unreleased notes under the new version, builds `dist/hatchbox-enhancer-<version>.zip`, commits, tags `v<version>`, pushes, and creates a GitHub release with the zip and userscript attached. In Claude Code, `/release` also writes the changelog entries from the commits since the last tag.
+This bumps the version in `package.json` and the manifest, moves the Unreleased notes under the new version, builds `dist/hatchbox-enhancer-<version>.zip`, commits, tags `v<version>`, pushes, creates a GitHub release with the zip and userscript attached, then uploads the zip to the Chrome Web Store and submits it for review. In Claude Code, `/release` also writes the changelog entries from the commits since the last tag.
 
-Userscript users update automatically from `main`. For the extension, upload the zip in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) under **Package → Upload new package** and submit for review. The store takes the `.zip` (it signs the extension itself) and requires each version to be higher than the last.
+Userscript users update from the latest GitHub release. The store takes the `.zip` (it signs the extension itself), requires each version to be higher than the last, and reviews every submission before it goes live.
+
+To upload by hand instead, pass `--skip-store` and use the [Developer Dashboard](https://chrome.google.com/webstore/devconsole): **Package → Upload new package**, then **Submit for review**. To retry only the store step for an existing build: `npm run store -- dist/hatchbox-enhancer-<version>.zip`.
+
+### Chrome Web Store API
+
+The store step uses the [Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api) (v2) and reads these environment variables. The release script stops before changing anything if one is missing, unless you pass `--skip-store`.
+
+| Variable | Where it comes from |
+|---|---|
+| `CWS_PUBLISHER_ID` | Developer Dashboard → **Publisher → Settings** |
+| `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET` | Google Cloud OAuth client (below) |
+| `CWS_REFRESH_TOKEN` | OAuth Playground (below) |
+| `CWS_EXTENSION_ID` | Optional. Defaults to `bpiiminbibelibmggcbbioiifdooidkc` |
+
+One-time setup:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Chrome Web Store API**.
+2. Configure the **OAuth consent screen** as **External** and add your Google account under **Test users**.
+3. Under **Credentials → Create credentials → OAuth client ID**, pick **Web application** and add `https://developers.google.com/oauthplayground` as an authorized redirect URI. Note the client ID and secret.
+4. In the [OAuth Playground](https://developers.google.com/oauthplayground), open the settings gear, tick **Use your own OAuth credentials** and enter them. Under **Input your own scopes**, enter `https://www.googleapis.com/auth/chromewebstore`, click **Authorize APIs**, sign in with the account that owns the extension, then **Exchange authorization code for tokens**. Copy the refresh token.
+
+The Google account needs 2-step verification to publish updates.
 
 Listing notes: the single purpose is "reorganize the Hatchbox apps list". `storage` saves the user's groups and ordering. Host access to `hatchbox.io` is needed to rearrange that page. No data is collected or sent anywhere.
 
