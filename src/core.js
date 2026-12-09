@@ -239,6 +239,8 @@ function createOrganizer(platform) {
   --hbo-purple: #7c3aed;
 }
 html.dark .hbo-theme {
+  /* Hatchbox's --base-text stays dark in dark mode, so don't inherit it here. */
+  --hbo-text: #fafafa;
   --hbo-muted: #a1a1aa;
   --hbo-subtle: #131316;
   --hbo-tint: rgba(255, 255, 255, .025);
