@@ -3,12 +3,16 @@
 // Usage: node scripts/cws-publish.mjs dist/hatchbox-enhancer-<v>.zip
 //        (release.mjs calls publishToStore() after creating the GitHub release)
 //
-// Needs these environment variables (setup steps in README.md, "Chrome Web Store API"):
+// Needs these variables, from the environment or the repo's .env file (setup in README.md, "Chrome Web Store API"):
 //   CWS_CLIENT_ID, CWS_CLIENT_SECRET, CWS_REFRESH_TOKEN   OAuth client and refresh token
 //   CWS_PUBLISHER_ID                                     Developer Dashboard → Publisher → Settings
 //   CWS_EXTENSION_ID                                     optional, defaults to the published item
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+
+// .env is gitignored and copied into worktrees by .worktreeinclude. Variables already set in the environment win.
+const envFile = fileURLToPath(new URL('../.env', import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 export const EXTENSION_ID = 'bpiiminbibelibmggcbbioiifdooidkc';
 export const ENV_VARS = ['CWS_CLIENT_ID', 'CWS_CLIENT_SECRET', 'CWS_REFRESH_TOKEN', 'CWS_PUBLISHER_ID'];
