@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-27
+
 ### Changed
 
 - Hatchbox now shows each app's environment itself, so the extra STAGING, QA and similar labels are gone. Hatchbox's own label is hidden only when every app is in production.

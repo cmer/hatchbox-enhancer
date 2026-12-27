@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hatchbox Enhancer",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Group your Hatchbox apps, nest staging under production, and sort them your way. Syncs through your browser account.",
   "homepage_url": "https://github.com/cmer/hatchbox-enhancer",
   "permissions": [
