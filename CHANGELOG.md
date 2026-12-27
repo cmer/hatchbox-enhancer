@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Hatchbox now shows each app's environment itself, so the extra STAGING, QA and similar labels are gone. Hatchbox's own label is hidden only when every app is in production.
+
+### Fixed
+
+- Bright white borders in dark mode after a recent Hatchbox update.
+
 ## [1.0.1] - 2026-12-09
 
 ### Fixed
