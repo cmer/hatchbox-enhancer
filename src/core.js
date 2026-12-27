@@ -20,7 +20,6 @@ function createOrganizer(platform) {
     ['development', 'dev'], ['dev', 'dev'], ['sandbox', 'sandbox'],
   ];
   const ENV_ORDER = ['production', 'staging', 'uat', 'qa', 'test', 'demo', 'preview', 'dev', 'sandbox'];
-  const ENV_LABEL = { production: 'PROD', staging: 'STAGING', uat: 'UAT', qa: 'QA', test: 'TEST', demo: 'DEMO', preview: 'PREVIEW', dev: 'DEV', sandbox: 'SANDBOX' };
 
   // ---------------------------------------------------------------------------
   // Config
@@ -223,7 +222,7 @@ function createOrganizer(platform) {
 
   const CSS = `
 .hbo-theme {
-  --hbo-border: var(--divider-color, #e4e4e7);
+  --hbo-border: var(--border, #e4e4e7);
   --hbo-text: var(--base-text, #18181b);
   --hbo-muted: #71717a;
   --hbo-subtle: #fafafa;
@@ -235,8 +234,6 @@ function createOrganizer(platform) {
   --hbo-red: #dc2626;
   --hbo-blue: #2563eb;
   --hbo-green: #16a34a;
-  --hbo-amber: #b45309;
-  --hbo-purple: #7c3aed;
 }
 html.dark .hbo-theme {
   /* Hatchbox's --base-text stays dark in dark mode, so don't inherit it here. */
@@ -251,8 +248,6 @@ html.dark .hbo-theme {
   --hbo-red: #f87171;
   --hbo-blue: #60a5fa;
   --hbo-green: #4ade80;
-  --hbo-amber: #fbbf24;
-  --hbo-purple: #c4b5fd;
 }
 .hbo-icon { display: inline-flex; width: 16px; height: 16px; flex: none; }
 .hbo-icon svg { width: 100%; height: 100%; }
@@ -325,10 +320,6 @@ html.dark .hbo-theme {
 .hbo-tree { justify-content: flex-end; color: var(--hbo-muted); opacity: .6; font-family: ui-monospace, monospace; font-size: 13px; padding-right: 4px; }
 .hbo-children > .hbo-row { background: var(--hbo-tint); padding-left: calc(1rem + 30px) !important; padding-top: .55rem !important; padding-bottom: .55rem !important; }
 .hbo-children > .hbo-row img.size-7 { width: 1.25rem; height: 1.25rem; margin: .2rem; }
-.hbo-tags { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.hbo-env { font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; line-height: 1.2; color: var(--hbo-purple); background: color-mix(in srgb, var(--hbo-purple) 13%, transparent); }
-.hbo-env[data-env="production"] { color: var(--hbo-blue); background: color-mix(in srgb, var(--hbo-blue) 13%, transparent); }
-.hbo-env[data-env="staging"] { color: var(--hbo-amber); background: color-mix(in srgb, var(--hbo-amber) 15%, transparent); }
 .hbo-envtoggle {
   display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid transparent; border-radius: 6px;
   background: transparent; color: var(--hbo-muted); font: inherit; font-size: 12px; line-height: 1.4; cursor: pointer; white-space: nowrap;
@@ -461,9 +452,9 @@ html.dark .hbo-theme {
     root.replaceChildren();
 
     // Hatchbox's per-app environment pill ("production") says nothing when every app
-    // has the same value, so hide it in that case. Mixed values stay visible.
-    const envLabels = new Set(S.rows.map(envPillOf).filter(Boolean).map((n) => n.textContent.trim()));
-    root.classList.toggle('hbo-same-env', envLabels.size === 1);
+    // is in production, so hide it in that case. Otherwise it's the row's environment label.
+    const envLabels = new Set(S.rows.map(envPillOf).filter(Boolean).map((n) => normalizeEnv(n.textContent)));
+    root.classList.toggle('hbo-same-env', envLabels.size === 1 && envLabels.has('production'));
 
     const hasGroups = config.groups.length > 0;
     if (!hasGroups && !config.bannerDismissed) root.append(renderBanner());
@@ -540,16 +531,6 @@ html.dark .hbo-theme {
     return wrap;
   }
 
-  function envPill(env) {
-    return el('span', { class: 'hbo-env', 'data-env': env, text: ENV_LABEL[env] || env.toUpperCase() });
-  }
-
-  function insertTags(row, tags) {
-    const info = infoBlock(row);
-    if (info && info.parentElement === row) info.after(tags);
-    else row.append(tags);
-  }
-
   function renderProject(p) {
     const collapsed = p.children.length > 0 && !config.expanded[p.key];
     const block = el('div', { class: 'hbo-project', 'data-key': p.key });
@@ -570,7 +551,7 @@ html.dark .hbo-theme {
 
     if (collapsed) {
       // A compact "+ staging" toggle next to the name. A failing environment gets a red dot in place of the "+".
-      const names = p.children.map((c) => (ENV_LABEL[c.env] || c.env).toLowerCase());
+      const names = p.children.map((c) => (c.env === 'production' ? 'prod' : c.env));
       const parts = [];
       p.children.forEach((c, i) => {
         if (i) parts.push(', ');
@@ -588,9 +569,6 @@ html.dark .hbo-theme {
       (nameLink(parentRow)?.parentElement || parentRow).append(toggle);
     }
 
-    // Non-production apps always show their environment, even with nothing folded under them.
-    if (p.parent.env !== 'production') insertTags(parentRow, el('span', { class: 'hbo-inj hbo-tags' }, envPill(p.parent.env)));
-
     parentRow.append(el('button', {
       type: 'button', class: 'hbo-inj hbo-ibtn hbo-more', 'aria-label': 'Options for ' + p.label,
       onclick: (e) => projectMenu(e.currentTarget, p),
@@ -603,7 +581,6 @@ html.dark .hbo-theme {
       p.children.forEach((c, i) => {
         c.row.classList.add('hbo-row', 'hbo-child');
         c.row.prepend(el('span', { class: 'hbo-inj hbo-lead hbo-tree', 'aria-hidden': 'true', text: i === p.children.length - 1 ? '└' : '├' }));
-        insertTags(c.row, el('span', { class: 'hbo-inj hbo-tags' }, envPill(c.env)));
         kids.append(c.row);
       });
       block.append(kids);

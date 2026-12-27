@@ -54,7 +54,7 @@ The environment comes from the end of the app name, or from the app's cluster wh
 | `-uat`, `-qa`, `-test`, `-demo`, `-preview`, `-dev`, `-development`, `-sandbox` | shown as their own environment |
 | no suffix | the environment of the app's cluster, as shown on Hatchbox (production if the cluster has none) |
 
-Everything before the suffix is the **project**. Groups, prefix rules and ordering all apply to projects, so a project's environments always move together. A project with no production app uses its staging (or other) app as the top row, labeled with its environment.
+Everything before the suffix is the **project**. Groups, prefix rules and ordering all apply to projects, so a project's environments always move together. A project with no production app uses its staging (or other) app as the top row.
 
 ## Where a project lands
 
